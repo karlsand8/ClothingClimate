@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kläder löpning – Rekommendation utifrån upplevd utetemperatur</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #38bdf8 0%, #34d399 55%, #fbbf24 100%);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      margin-top: -6px;
+      background-color: #0f172a;
+      border: 3px solid #ffffff;
+      height: 20px;
+      width: 20px;
+      border-radius: 9999px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.35);
+      transition: transform 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen antialiased selection:bg-sky-200 selection:text-slate-900">
+
+  <div class="max-w-3xl mx-auto px-4 py-6 sm:py-10 space-y-6">
+
+    <!-- Toppmeny / Header inspirerad av appens flikvy -->
+    <header class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100 text-xs sm:text-sm font-medium text-slate-500">
+        <div class="flex items-center gap-4 sm:gap-6">
+          <span>Klimat</span>
+          <span>Ekonomi</span>
+          <span class="text-slate-900 font-semibold border-b-2 border-slate-900 pb-2 -mb-3">Vistas ute</span>
+          <span class="hidden sm:inline">Garage</span>
+        </div>
+        <div class="flex items-center gap-2 text-xs text-slate-400">
+          <span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span>Örebro</span>
+        </div>
+      </div>
+
+      <div class="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">Kläder löpning</h1>
+          <p class="text-sm text-slate-500 mt-1">
+            Rekommendation per kroppsdel baserad på <strong class="font-semibold text-slate-700">upplevd utetemperatur</strong>.
+          </p>
+        </div>
+
+        <!-- Aktuellt väder-kort för Örebro -->
+        <div class="bg-slate-50 border border-slate-200/90 rounded-xl px-4 py-3 flex items-center gap-3.5 shrink-0">
+          <div class="text-3xl" aria-hidden="true">☀️</div>
+          <div>
+            <div class="text-xs font-medium text-slate-500 uppercase tracking-wider">Upplevd temp nu</div>
+            <div class="flex items-baseline gap-2">
+              <span class="text-2xl font-extrabold text-slate-900">-1 °C</span>
+              <span class="text-xs text-slate-500">(2 °C faktisk)</span>
+            </div>
+            <div class="text-[11px] text-slate-400">Örebro • Svag vind</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Temperaturreglage & dagens timprognos -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <label for="temp-slider" class="text-sm font-semibold text-slate-800">
+            Välj upplevd temperatur inför passet
+          </label>
+          <p class="text-xs text-slate-500">Dra i reglaget eller välj en tidpunkt ur dagens prognos</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            id="reset-now-btn"
+            type="button"
+            class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
+          >
+            Återställ till nu (-1 °C)
+          </button>
+          <span
+            id="slider-value-badge"
+            class="inline-flex items-center justify-center min-w-[4.5rem] px-3 py-1.5 rounded-xl bg-slate-900 text-white font-bold text-base shadow-xs"
+          >
+            -1 °C
+          </span>
+        </div>
+      </div>
+
+      <div class="pt-1">
+        <input
+          id="temp-slider"
+          type="range"
+          min="-15"
+          max="22"
+          step="1"
+          value="-1"
+          class="w-full"
+        />
+        <div class="flex justify-between text-[11px] font-medium text-slate-400 mt-1.5 px-0.5">
+          <span>-15 °C</span>
+          <span>-7 °C</span>
+          <span>0 °C</span>
+          <span>6 °C</span>
+          <span>12 °C</span>
+          <span>22 °C</span>
+        </div>
+      </div>
+
+      <!-- Snabbval för dagens prognos i Örebro -->
+      <div class="pt-2 border-t border-slate-100">
+        <div class="text-xs font-medium text-slate-500 mb-2">Dagens prognos i Örebro (upplevd temperatur):</div>
+        <div class="grid grid-cols-5 gap-2" id="forecast-buttons">
+          <!-- Genereras via JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Huvudrekommendation -->
+    <section
+      aria-labelledby="rec-heading"
+      class="bg-white rounded-2xl shadow-sm border-2 border-sky-500/30 p-5 sm:p-6 space-y-5 relative overflow-hidden"
+    >
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-100 text-sky-800 mb-2">
+            Rekommenderad klädsel
+          </span>
+          <h2 id="rec-heading" class="text-xl sm:text-2xl font-bold text-slate-900">
+            Vid <span id="rec-temp-title">-1 °C</span> upplevd temperatur
+          </h2>
+          <p id="rec-subtitle" class="text-xs sm:text-sm text-slate-500 mt-0.5">
+            Matchande alternativ uppdelat på överkropp, underkropp och tillbehör
+          </p>
+        </div>
+
+        <!-- Handskindikator (visas enbart när handskar behövs) -->
+        <div
+          id="gloves-pill"
+          class="hidden"
+        >
+        </div>
+      </div>
+
+      <!-- Aktiva kort / alternativ -->
+      <div id="active-recommendations" class="space-y-4">
+        <!-- Genereras via JS -->
+      </div>
+
+      <!-- Interaktiv packlista / checklista -->
+      <div class="pt-4 border-t border-slate-100">
+        <div class="flex items-center justify-between mb-2.5">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            Checklista inför passet
+          </h3>
+          <span id="checklist-progress" class="text-xs text-slate-400">0 valda</span>
+        </div>
+        <div id="checklist-items" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <!-- Genereras via JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Fullständig tabell uppdelad på kroppsdelar + Redigeringsläge -->
+    <section aria-labelledby="all-rules-heading" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <h2 id="all-rules-heading" class="text-base sm:text-lg font-bold text-slate-900">
+            Din klädtabell per kroppsdel
+          </h2>
+          <p class="text-xs text-slate-400">Överkropp (kombinationer), underkropp & tillbehör • Sparas lokalt</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            id="reset-rules-btn"
+            type="button"
+            class="hidden text-xs font-medium px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition-colors"
+          >
+            Återställ original
+          </button>
+          <button
+            id="toggle-backup-btn"
+            type="button"
+            class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
+          >
+            Säkerhetskopia
+          </button>
+          <button
+            id="toggle-edit-btn"
+            type="button"
+            class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-900 text-white hover:bg-slate-800 transition-colors shadow-sm"
+          >
+            <span id="toggle-edit-text">Redigera lista</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Panel för export/import av inställningar -->
+      <div id="backup-panel" class="hidden mb-5 p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">Spara eller återställ dina ändringar</h3>
+            <p class="text-xs text-slate-500">Förhandsvisningen rensar ibland webbläsarminnet. Spara koden nedan eller ladda ner som fil.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              id="copy-backup-btn"
+              type="button"
+              class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-sky-600 text-white hover:bg-sky-700 transition-colors"
+            >
+              Kopiera kod
+            </button>
+            <button
+              id="download-backup-btn"
+              type="button"
+              class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-800 text-white hover:bg-slate-900 transition-colors"
+            >
+              Ladda ner .json
+            </button>
+          </div>
+        </div>
+        <textarea
+          id="backup-textarea"
+          rows="4"
+          class="w-full p-2.5 text-xs font-mono rounded-lg border border-slate-300 bg-white text-slate-800"
+          placeholder="Här visas dina inställningar. Klistra in sparad JSON-kod här och klicka på Läs in..."
+        ></textarea>
+        <div class="flex items-center justify-between gap-2">
+          <span id="backup-status" class="text-xs font-medium text-emerald-700"></span>
+          <button
+            id="import-backup-btn"
+            type="button"
+            class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition-colors"
+          >
+            Läs in från textrutan
+          </button>
+        </div>
+      </div>
+
+      <div id="full-list-container" class="space-y-6">
+        <!-- Genereras via JS -->
+      </div>
+
+      <!-- Knapp för att lägga till nytt intervall i redigeringsläge -->
+      <div id="add-rule-wrapper" class="hidden mt-5 pt-4 border-t border-slate-100">
+        <button
+          id="add-rule-btn"
+          type="button"
+          class="w-full py-2.5 px-4 rounded-xl border-2 border-dashed border-slate-300 hover:border-sky-400 hover:bg-sky-50/50 text-slate-600 hover:text-sky-700 text-sm font-semibold transition-colors flex items-center justify-center gap-2"
+        >
+          <span>+ Lägg till nytt plagg / kombination</span>
+        </button>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // Kategorier för kroppsdelar
+    const CATEGORIES = [
+      {
+        id: 'upper',
+        title: 'Överkropp (kombinationer & lager)',
+        icon: '👕',
+        description: 'Varje rad definierar ett eller flera kombinerade plagg och deras gemensamma intervall.'
+      },
+      {
+        id: 'lower',
+        title: 'Underkropp',
+        icon: '👖',
+        description: 'Styrs oberoende av val på överkroppen.'
+      },
+      {
+        id: 'accessories',
+        title: 'Tillbehör',
+        icon: '🧤',
+        description: 'Händer och huvud.'
+      }
+    ];
+
+    // Standardregler uppdelade på Överkropp (kombinationer), Underkropp och Tillbehör
+    const DEFAULT_CLOTHING_RULES = [
+      // --- ÖVERKROPP ---
+      {
+        id: 'upper-cold-vest',
+        category: 'upper',
+        label: 'Underställ + Fleeceväst',
+        min: -50,
+        max: -7,
+        note: 'Kombinera med pannband vid sträng kyla.'
+      },
+      {
+        id: 'upper-crafthood',
+        category: 'upper',
+        label: 'Underställ Crafthood',
+        min: -6,
+        max: 2,
+        note: 'Bra för lugnare pass eller när det blåser kallt.'
+      },
+      {
+        id: 'upper-base-jacket',
+        category: 'upper',
+        label: 'Underställ + Tröja / Löparjacka',
+        min: -4,
+        max: -1,
+        note: 'Två lager på överkroppen med vindskydd.'
+      },
+      {
+        id: 'upper-tshirt-jacket',
+        category: 'upper',
+        label: 'T-shirt + Tröja / Löparjacka',
+        min: 0,
+        max: 5,
+        note: 'Tunnare baslager under jacka eller tröja.'
+      },
+      {
+        id: 'upper-tshirt-sweater',
+        category: 'upper',
+        label: '(T-shirt och) tröja',
+        min: 5,
+        max: 8,
+        note: ''
+      },
+      {
+        id: 'upper-longsleeve',
+        category: 'upper',
+        label: 'Långärmat (ensam)',
+        min: 5,
+        max: 11,
+        note: ''
+      },
+      {
+        id: 'upper-summer',
+        category: 'upper',
+        label: 'T-shirt / Kortärmat eller Långärmat',
+        min: 12,
+        max: 50,
+        note: 'Välj ärmlängd efter sol och vind.'
+      },
+
+      // --- UNDERKROPP ---
+      {
+        id: 'lower-adidastights',
+        category: 'lower',
+        label: 'Adidastights',
+        min: -50,
+        max: 2,
+        note: 'Varmare tights för minusgrader och nollgradigt.'
+      },
+      {
+        id: 'lower-adidas-niketights',
+        category: 'lower',
+        label: 'Adidas / Niketights',
+        min: 0,
+        max: 5,
+        note: ''
+      },
+      {
+        id: 'lower-craft-niketights',
+        category: 'lower',
+        label: 'Craftbyxor / Niketights',
+        min: 5,
+        max: 11,
+        note: ''
+      },
+      {
+        id: 'lower-shorts-niketights',
+        category: 'lower',
+        label: 'Shorts eller Niketights',
+        min: 12,
+        max: 50,
+        note: 'Shorts fungerar med både kortärmat och långärmat.'
+      },
+
+      // --- TILLBEHÖR ---
+      {
+        id: 'acc-headband',
+        category: 'accessories',
+        label: 'Pannband',
+        min: -50,
+        max: -7,
+        note: 'Under -7 °C.'
+      },
+      {
+        id: 'acc-gloves',
+        category: 'accessories',
+        label: 'Handskar',
+        min: -50,
+        max: 5,
+        note: 'Under 6 °C.'
+      }
+    ];
+
+    const STORAGE_KEY = 'klader_lopning_modular_v4';
+
+    // Dagens timprognos i Örebro (upplevd temperatur)
+    const TODAY_FORECAST = [
+      { time: '11:00', temp: -1 },
+      { time: '14:00', temp: 0 },
+      { time: '17:00', temp: -3 },
+      { time: '20:00', temp: -4 },
+      { time: '23:00', temp: -5 }
+    ];
+
+    // Tillstånd (state)
+    let currentTemp = -1;
+    let isEditMode = false;
+    let clothingRules = [];
+    let checkedItemsMap = {};
+
+    // DOM-element
+    const slider = document.getElementById('temp-slider');
+    const sliderBadge = document.getElementById('slider-value-badge');
+    const recTempTitle = document.getElementById('rec-temp-title');
+    const recSubtitle = document.getElementById('rec-subtitle');
+    const glovesPill = document.getElementById('gloves-pill');
+    const activeRecContainer = document.getElementById('active-recommendations');
+    const checklistContainer = document.getElementById('checklist-items');
+    const checklistProgress = document.getElementById('checklist-progress');
+    const fullListContainer = document.getElementById('full-list-container');
+    const forecastButtonsContainer = document.getElementById('forecast-buttons');
+    const resetNowBtn = document.getElementById('reset-now-btn');
+
+    // Redigerings-DOM
+    const toggleEditBtn = document.getElementById('toggle-edit-btn');
+    const toggleEditText = document.getElementById('toggle-edit-text');
+    const resetRulesBtn = document.getElementById('reset-rules-btn');
+    const addRuleWrapper = document.getElementById('add-rule-wrapper');
+    const addRuleBtn = document.getElementById('add-rule-btn');
+
+    // Backup-DOM
+    const toggleBackupBtn = document.getElementById('toggle-backup-btn');
+    const backupPanel = document.getElementById('backup-panel');
+    const backupTextarea = document.getElementById('backup-textarea');
+    const copyBackupBtn = document.getElementById('copy-backup-btn');
+    const downloadBackupBtn = document.getElementById('download-backup-btn');
+    const importBackupBtn = document.getElementById('import-backup-btn');
+    const backupStatus = document.getElementById('backup-status');
+
+    // Ladda sparad data från localStorage eller använd originaldata
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed.rules) && parsed.rules.length > 0) {
+            clothingRules = parsed.rules;
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('Kunde inte läsa sparad data:', e);
+      }
+      clothingRules = JSON.parse(JSON.stringify(DEFAULT_CLOTHING_RULES));
+    }
+
+    // Spara aktuella regler till localStorage
+    function saveState() {
+      try {
+        localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({
+            rules: clothingRules
+          })
+        );
+      } catch (e) {
+        console.warn('Kunde inte spara data:', e);
+      }
+    }
+
+    // Returnerar matchande rader för vald temperatur, rangordnade efter närhet till intervallets medeltemp
+    function getMatchingRules(temp) {
+      return clothingRules
+        .filter(rule => temp >= Number(rule.min) && temp <= Number(rule.max))
+        .sort((a, b) => {
+          // Begränsa ytterändar (-50 / 50) till det visade temperaturspannets gränser för en rättvis mittpunkt
+          const minA = Math.max(-15, Number(a.min));
+          const maxA = Math.min(22, Number(a.max));
+          const midA = (minA + maxA) / 2;
+
+          const minB = Math.max(-15, Number(b.min));
+          const maxB = Math.min(22, Number(b.max));
+          const midB = (minB + maxB) / 2;
+
+          const distA = Math.abs(temp - midA);
+          const distB = Math.abs(temp - midB);
+
+          if (distA !== distB) {
+            return distA - distB;
+          }
+          // Vid exakt lika avstånd: prioritera det snävare, mer specifika intervallet
+          return (maxA - minA) - (maxB - minB);
+        });
+    }
+
+    // Formaterar intervalltext på ett tydligt sätt
+    function formatRange(min, max) {
+      if (min <= -40 && max >= 40) return 'Alla temperaturer';
+      if (min <= -40) return `Under ${max + 1} °C (≤ ${max}°)`;
+      if (max >= 40) return `${min}° och varmare`;
+      return `${min}° till ${max}°`;
+    }
+
+    // Uppdaterar räknaren för valda plagg i checklistan
+    function updateProgressText(totalCount) {
+      if (!checklistProgress) return;
+      const checkedCount = Array.from(checklistContainer.querySelectorAll('input[type="checkbox"]:checked')).length;
+      checklistProgress.textContent = `${checkedCount} av ${totalCount} valda`;
+    }
+
+    // Renderar snabbvalsknapparna för dagens prognos
+    function renderForecastButtons() {
+      if (!forecastButtonsContainer) return;
+      forecastButtonsContainer.innerHTML = '';
+      TODAY_FORECAST.forEach(slot => {
+        const isSelected = currentTemp === slot.temp;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `flex flex-col items-center justify-center p-2 rounded-xl border text-center transition-all ${
+          isSelected
+            ? 'bg-sky-600 text-white border-sky-600 shadow-sm'
+            : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200/80'
+        }`;
+        btn.innerHTML = `
+          <span class="text-[11px] font-medium ${isSelected ? 'text-sky-100' : 'text-slate-500'}">${slot.time}</span>
+          <span class="text-sm font-bold mt-0.5">${slot.temp} °C</span>
+        `;
+        btn.addEventListener('click', () => updateTemperature(slot.temp));
+        forecastButtonsContainer.appendChild(btn);
+      });
+    }
+
+    // Renderar hela gränssnittet
+    function renderApp() {
+      const matchingRules = getMatchingRules(currentTemp);
+      const activeGlovesRule = matchingRules.find(
+        r => r.category === 'accessories' && r.label.toLowerCase().includes('handsk')
+      );
+
+      // Uppdatera rubriker & temperaturvisning
+      slider.value = currentTemp;
+      sliderBadge.textContent = `${currentTemp} °C`;
+      recTempTitle.textContent = `${currentTemp} °C`;
+
+      if (matchingRules.length > 0) {
+        recSubtitle.textContent = 'Kombinera fritt mellan matchande alternativ för överkropp, underkropp och tillbehör.';
+      } else {
+        recSubtitle.textContent = 'Inga plagg matchar denna temperatur. Justera din tabell nedan.';
+      }
+
+      // Handsk-badge högst upp (visas endast när handskar behövs)
+      if (activeGlovesRule) {
+        glovesPill.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-100 text-amber-900 text-xs font-semibold shrink-0';
+        glovesPill.innerHTML = `🧤 ${activeGlovesRule.label} på`;
+      } else {
+        glovesPill.className = 'hidden';
+      }
+
+      // 1. Renderar rekommenderade kort grupperat per kroppsdel
+      activeRecContainer.innerHTML = '';
+
+      CATEGORIES.forEach(cat => {
+        const catMatches = matchingRules.filter(r => r.category === cat.id);
+
+        // Visa inte Tillbehör-kortet i rekommendationen om inga tillbehör behövs vid denna temperatur
+        if (cat.id === 'accessories' && catMatches.length === 0) {
+          return;
+        }
+
+        const groupCard = document.createElement('div');
+        groupCard.className = 'p-4 rounded-xl bg-sky-50/70 border border-sky-200/80';
+
+        let contentHtml = '';
+        if (catMatches.length === 0) {
+          contentHtml = `<p class="text-xs text-slate-500 italic">Inget plagg definierat för ${currentTemp} °C under ${cat.title.toLowerCase()}.</p>`;
+        } else {
+          contentHtml = `<div class="space-y-2 mt-2">
+            ${catMatches
+              .map(
+                (rule, idx) => `
+                <div class="bg-white/90 rounded-lg p-2.5 border border-sky-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      ${
+                        catMatches.length > 1
+                          ? `<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] font-bold uppercase">Alt ${idx + 1}</span>`
+                          : ''
+                      }
+                      <span class="font-bold text-slate-900 text-sm sm:text-base">${rule.label}</span>
+                    </div>
+                    ${rule.note ? `<p class="text-xs text-slate-500 mt-0.5">${rule.note}</p>` : ''}
+                  </div>
+                  <span class="text-[11px] font-medium text-sky-700 shrink-0">${formatRange(rule.min, rule.max)}</span>
+                </div>`
+              )
+              .join('')}
+          </div>`;
+        }
+
+        groupCard.innerHTML = `
+          <div class="flex items-center gap-2">
+            <span class="text-base">${cat.icon}</span>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-sky-950">${cat.title}</h3>
+          </div>
+          ${contentHtml}
+        `;
+        activeRecContainer.appendChild(groupCard);
+      });
+
+      // 2. Renderar checklista med alla matchande alternativ
+      checklistContainer.innerHTML = '';
+      if (matchingRules.length === 0) {
+        checklistContainer.innerHTML = '<p class="text-xs text-slate-400 col-span-2">Inga plagg att bocka av.</p>';
+        updateProgressText(0);
+      } else {
+        matchingRules.forEach(rule => {
+          const itemKey = `${rule.id}-${rule.label}`;
+          const isChecked = !!checkedItemsMap[itemKey];
+          const label = document.createElement('label');
+          label.className = `flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all select-none ${
+            isChecked
+              ? 'bg-emerald-50/80 border-emerald-300 text-emerald-950'
+              : 'bg-slate-50 hover:bg-slate-100 border-slate-200/80 text-slate-800'
+          }`;
+
+          label.innerHTML = `
+            <input type="checkbox" class="w-4 h-4 rounded text-sky-600 focus:ring-sky-500 border-slate-300" ${isChecked ? 'checked' : ''} />
+            <span class="text-sm font-medium ${isChecked ? 'line-through text-emerald-700' : ''}">${rule.label}</span>
+          `;
+
+          const checkbox = label.querySelector('input');
+          checkbox.addEventListener('change', () => {
+            checkedItemsMap[itemKey] = checkbox.checked;
+            renderApp();
+          });
+
+          checklistContainer.appendChild(label);
+        });
+        updateProgressText(matchingRules.length);
+      }
+
+      // 3. Renderar hela temperaturtabellen grupperad per kroppsdel
+      renderFullTable(matchingRules);
+
+      // Uppdatera redigeringsknappar
+      toggleEditText.textContent = isEditMode ? 'Klar & spara' : 'Redigera lista';
+      if (isEditMode) {
+        toggleEditBtn.className = 'inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 transition-colors shadow-sm';
+        resetRulesBtn.classList.remove('hidden');
+        addRuleWrapper.classList.remove('hidden');
+      } else {
+        toggleEditBtn.className = 'inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-900 text-white hover:bg-slate-800 transition-colors shadow-sm';
+        resetRulesBtn.classList.add('hidden');
+        addRuleWrapper.classList.add('hidden');
+      }
+
+      renderForecastButtons();
+    }
+
+    // Renderar hela listan grupperad på Överkropp, Underkropp och Tillbehör
+    function renderFullTable(matchingRules) {
+      fullListContainer.innerHTML = '';
+
+      CATEGORIES.forEach(cat => {
+        const catRules = clothingRules
+          .map((rule, originalIndex) => ({ rule, originalIndex }))
+          .filter(entry => entry.rule.category === cat.id);
+
+        const sectionEl = document.createElement('div');
+        sectionEl.className = 'space-y-2.5';
+
+        sectionEl.innerHTML = `
+          <div class="border-b border-slate-100 pb-1.5">
+            <div class="flex items-center gap-2">
+              <span>${cat.icon}</span>
+              <h3 class="text-sm font-bold text-slate-900">${cat.title}</h3>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-0.5">${cat.description}</p>
+          </div>
+        `;
+
+        const listEl = document.createElement('div');
+        listEl.className = 'space-y-2';
+
+        if (catRules.length === 0) {
+          listEl.innerHTML = '<p class="text-xs text-slate-400 italic py-1">Inga plagg i denna kategori.</p>';
+        }
+
+        catRules.forEach(({ rule, originalIndex }) => {
+          const isActive = matchingRules.some(m => m.id === rule.id);
+          const wrapper = document.createElement('div');
+
+          if (!isEditMode) {
+            // VISNINGSLÄGE
+            wrapper.className = `rounded-xl p-3 transition-all flex items-center justify-between gap-3 ${
+              isActive
+                ? 'bg-sky-50/90 border border-sky-300 shadow-xs'
+                : 'bg-white border border-slate-100 hover:border-slate-200'
+            }`;
+
+            wrapper.innerHTML = `
+              <div class="pl-2.5 border-l-4 ${isActive ? 'border-sky-500' : 'border-slate-200'}">
+                <div class="font-semibold text-sm text-slate-900">${rule.label}</div>
+                ${rule.note ? `<div class="text-xs text-slate-500 mt-0.5">${rule.note}</div>` : ''}
+              </div>
+              <div class="text-right shrink-0">
+                <span class="inline-block text-xs font-bold px-2.5 py-1 rounded-lg ${
+                  isActive ? 'bg-sky-600 text-white' : 'bg-slate-100 text-slate-700'
+                }">
+                  ${formatRange(rule.min, rule.max)}
+                </span>
+              </div>
+            `;
+          } else {
+            // REDIGERINGSLÄGE
+            wrapper.className = 'rounded-xl p-3.5 bg-slate-50 border border-slate-300 space-y-2.5';
+            wrapper.innerHTML = `
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
+                <div class="sm:col-span-5">
+                  <label class="block text-[10px] font-semibold uppercase text-slate-500 mb-1">Plagg / Kombination</label>
+                  <input
+                    type="text"
+                    data-field="label"
+                    value="${rule.label.replace(/"/g, '&quot;')}"
+                    class="w-full px-2.5 py-1.5 text-sm font-bold rounded-lg border border-slate-300 bg-white text-slate-900"
+                  />
+                </div>
+                <div class="sm:col-span-3">
+                  <label class="block text-[10px] font-semibold uppercase text-slate-500 mb-1">Kategori</label>
+                  <select
+                    data-field="category"
+                    class="w-full px-2 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-900"
+                  >
+                    <option value="upper" ${rule.category === 'upper' ? 'selected' : ''}>Överkropp</option>
+                    <option value="lower" ${rule.category === 'lower' ? 'selected' : ''}>Underkropp</option>
+                    <option value="accessories" ${rule.category === 'accessories' ? 'selected' : ''}>Tillbehör</option>
+                  </select>
+                </div>
+                <div class="sm:col-span-4 flex items-end gap-1.5">
+                  <div class="flex-1">
+                    <label class="block text-[10px] font-semibold uppercase text-slate-500 mb-1">Från °C</label>
+                    <input
+                      type="number"
+                      data-field="min"
+                      value="${rule.min}"
+                      class="w-full px-2 py-1.5 text-sm font-semibold rounded-lg border border-slate-300 bg-white text-slate-900"
+                    />
+                  </div>
+                  <div class="flex-1">
+                    <label class="block text-[10px] font-semibold uppercase text-slate-500 mb-1">Till °C</label>
+                    <input
+                      type="number"
+                      data-field="max"
+                      value="${rule.max}"
+                      class="w-full px-2 py-1.5 text-sm font-semibold rounded-lg border border-slate-300 bg-white text-slate-900"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    data-action="delete"
+                    title="Ta bort rad"
+                    class="p-2 rounded-lg text-rose-600 hover:bg-rose-100 transition-colors shrink-0"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-[10px] font-semibold uppercase text-slate-500 mb-1">Kommentar (valfritt)</label>
+                <input
+                  type="text"
+                  data-field="note"
+                  value="${(rule.note || '').replace(/"/g, '&quot;')}"
+                  placeholder="T.ex. vid blåst eller hög intensitet..."
+                  class="w-full px-2.5 py-1 text-xs rounded-lg border border-slate-300 bg-white text-slate-700"
+                />
+              </div>
+            `;
+
+            const labelInput = wrapper.querySelector('[data-field="label"]');
+            const categorySelect = wrapper.querySelector('[data-field="category"]');
+            const minInput = wrapper.querySelector('[data-field="min"]');
+            const maxInput = wrapper.querySelector('[data-field="max"]');
+            const noteInput = wrapper.querySelector('[data-field="note"]');
+            const deleteBtn = wrapper.querySelector('[data-action="delete"]');
+
+            labelInput.addEventListener('input', e => {
+              clothingRules[originalIndex].label = e.target.value;
+              saveState();
+            });
+
+            categorySelect.addEventListener('change', e => {
+              clothingRules[originalIndex].category = e.target.value;
+              saveState();
+              renderApp();
+            });
+
+            minInput.addEventListener('change', e => {
+              clothingRules[originalIndex].min = Number(e.target.value);
+              saveState();
+            });
+
+            maxInput.addEventListener('change', e => {
+              clothingRules[originalIndex].max = Number(e.target.value);
+              saveState();
+            });
+
+            noteInput.addEventListener('input', e => {
+              clothingRules[originalIndex].note = e.target.value;
+              saveState();
+            });
+
+            deleteBtn.addEventListener('click', () => {
+              clothingRules.splice(originalIndex, 1);
+              saveState();
+              renderApp();
+            });
+          }
+
+          listEl.appendChild(wrapper);
+        });
+
+        sectionEl.appendChild(listEl);
+        fullListContainer.appendChild(sectionEl);
+      });
+    }
+
+    // Uppdatera aktiv temperatur
+    function updateTemperature(newTemp) {
+      currentTemp = Number(newTemp);
+      renderApp();
+    }
+
+    // Händelselyssnare
+    slider.addEventListener('input', e => {
+      updateTemperature(e.target.value);
+    });
+
+    resetNowBtn.addEventListener('click', () => {
+      updateTemperature(-1);
+    });
+
+    toggleEditBtn.addEventListener('click', () => {
+      isEditMode = !isEditMode;
+      if (!isEditMode) {
+        saveState();
+      }
+      renderApp();
+    });
+
+    addRuleBtn.addEventListener('click', () => {
+      clothingRules.push({
+        id: 'custom-' + Date.now(),
+        category: 'upper',
+        label: 'Ny kombination / plagg',
+        min: 0,
+        max: 5,
+        note: ''
+      });
+      saveState();
+      renderApp();
+    });
+
+    resetRulesBtn.addEventListener('click', () => {
+      clothingRules = JSON.parse(JSON.stringify(DEFAULT_CLOTHING_RULES));
+      saveState();
+      renderApp();
+    });
+
+    // Säkerhetskopia (Export / Import)
+    toggleBackupBtn.addEventListener('click', () => {
+      const isHidden = backupPanel.classList.contains('hidden');
+      if (isHidden) {
+        backupTextarea.value = JSON.stringify(clothingRules, null, 2);
+        backupStatus.textContent = '';
+        backupPanel.classList.remove('hidden');
+      } else {
+        backupPanel.classList.add('hidden');
+      }
+    });
+
+    copyBackupBtn.addEventListener('click', () => {
+      backupTextarea.value = JSON.stringify(clothingRules, null, 2);
+      backupTextarea.select();
+      try {
+        document.execCommand('copy');
+        backupStatus.className = 'text-xs font-medium text-emerald-700';
+        backupStatus.textContent = 'Kopierat till urklipp!';
+      } catch (err) {
+        backupStatus.className = 'text-xs font-medium text-rose-600';
+        backupStatus.textContent = 'Kunde inte kopiera automatiskt – markera och kopiera manuellt.';
+      }
+    });
+
+    downloadBackupBtn.addEventListener('click', () => {
+      const dataStr = JSON.stringify(clothingRules, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'klader-lopning-backup.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      backupStatus.className = 'text-xs font-medium text-emerald-700';
+      backupStatus.textContent = 'Filen klader-lopning-backup.json har laddats ner.';
+    });
+
+    importBackupBtn.addEventListener('click', () => {
+      try {
+        const parsed = JSON.parse(backupTextarea.value);
+        const rulesArray = Array.isArray(parsed) ? parsed : parsed.rules;
+        if (!Array.isArray(rulesArray) || rulesArray.length === 0) {
+          throw new Error('Ogiltigt format');
+        }
+        clothingRules = rulesArray;
+        saveState();
+        renderApp();
+        backupStatus.className = 'text-xs font-medium text-emerald-700';
+        backupStatus.textContent = 'Inställningarna har lästs in och sparats!';
+      } catch (err) {
+        backupStatus.className = 'text-xs font-medium text-rose-600';
+        backupStatus.textContent = 'Ogiltig JSON-kod. Kontrollera att hela koden klistrats in.';
+      }
+    });
+
+    // Initiera appen vid laddning
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderApp();
+    });
+  </script>
+</body>
+</html>
